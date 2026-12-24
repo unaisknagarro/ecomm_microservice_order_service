@@ -1,0 +1,27 @@
+using OrderService;
+using System.Net.Http.Json;
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Driver;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<IMongoClient>(_ => new MongoClient(builder.Configuration["MongoDb:ConnectionString"] ?? "mongodb://localhost:27017"));
+builder.Services.AddSingleton(sp => sp.GetRequiredService<IMongoClient>().GetDatabase(builder.Configuration["MongoDb:Database"] ?? "OrderDb"));
+builder.Services.AddHttpClient("cart", c => c.BaseAddress = new Uri(builder.Configuration["Services:Cart"] ?? "http://localhost:5103"));
+builder.Services.AddHttpClient("inventory", c => c.BaseAddress = new Uri(builder.Configuration["Services:Inventory"] ?? "http://localhost:5102"));
+builder.Services.AddHttpClient("pricing", c => c.BaseAddress = new Uri(builder.Configuration["Services:Pricing"] ?? "http://localhost:5101"));
+builder.Services.AddHttpClient("payment", c => c.BaseAddress = new Uri(builder.Configuration["Services:Payment"] ?? "http://localhost:5104"));
+builder.Services.AddHttpClient("notification", c => c.BaseAddress = new Uri(builder.Configuration["Services:Notification"] ?? "http://localhost:5105"));
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddSingleton<MongoContext>();
+builder.Services.AddScoped<IRepository, MongoRepository>();
+builder.Services.AddScoped<IService, OrderServiceLogic>();
+var app = builder.Build();
+app.UseExceptionHandler();
+app.UseSwagger();
+app.UseSwaggerUI();
+app.MapControllers();
+app.Run();
